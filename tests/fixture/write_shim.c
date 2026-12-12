@@ -40,6 +40,12 @@ static off_t write_offset = -1;
 static const char *write_pathname = "fwup.img";
 static off_t corrupt_write_offset = -1;
 
+// Simulate losing power: once this many writes have been made to the file,
+// exit instead of making the next one. Negative means never.
+#define POWER_LOSS_EXIT_CODE 99
+static long exit_after_writes = -1;
+static long writes_made = 0;
+
 #if HAVE_SYSCONF
 static size_t cached_pagesize = 0;
 #else
@@ -104,6 +110,18 @@ __attribute__((constructor)) void write_shim_init()
     char *corrupt_write_offset_str = getenv("WRITE_SHIM_CORRUPT_OFFSET");
     if (corrupt_write_offset_str)
         corrupt_write_offset = strtoll(corrupt_write_offset_str, NULL, 0);
+
+    char *exit_after_writes_str = getenv("WRITE_SHIM_EXIT_AFTER_WRITES");
+    if (exit_after_writes_str)
+        exit_after_writes = strtol(exit_after_writes_str, NULL, 0);
+}
+
+static void count_write()
+{
+    // fwup writes from more than one thread.
+    long made = __sync_fetch_and_add(&writes_made, 1);
+    if (exit_after_writes >= 0 && made >= exit_after_writes)
+        _exit(POWER_LOSS_EXIT_CODE);
 }
 
 OVERRIDE(int, open, (const char *pathname, int flags, ...))
@@ -189,6 +207,8 @@ static void corrupt_buffer(void *buf, size_t offset)
 OVERRIDE(ssize_t, pwrite, (int fd, const void *buf, size_t nbyte, off_t offset))
 {
     if (fd == write_fd) {
+        count_write();
+
         off_t last_offset = offset + nbyte;
         if (corrupt_write_offset >= offset && corrupt_write_offset < last_offset) {
             size_t offset_in_buffer = corrupt_write_offset - offset;
@@ -212,6 +232,8 @@ OVERRIDE(ssize_t, pwrite, (int fd, const void *buf, size_t nbyte, off_t offset))
 OVERRIDE(ssize_t, pwrite64, (int fd, const void *buf, size_t nbyte, off_t offset))
 {
     if (fd == write_fd) {
+        count_write();
+
         off_t last_offset = offset + nbyte;
         if (corrupt_write_offset >= offset && corrupt_write_offset < last_offset) {
             size_t offset_in_buffer = corrupt_write_offset - offset;
