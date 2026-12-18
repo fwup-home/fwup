@@ -233,6 +233,7 @@ TESTS = 001_simple_fw.test \
 	230_negative_sparse_length.test \
 	231_eval_operator_overflow.test \
 	232_uboot_ubi_bad_cfg.test \
-	233_uboot_ubi_env.test
+	233_uboot_ubi_env.test \
+	234_on_init_before_overwrite.test
 
 EXTRA_DIST = $(TESTS) common.sh 1K.bin 1K-corrupt.bin 150K.bin

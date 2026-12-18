@@ -1,0 +1,158 @@
+#!/bin/sh
+
+#
+# Test that what a task does in on-init is on the destination before the
+# task's resources start overwriting it.
+#
+# A/B upgrades mark the slot they are about to overwrite as unusable in
+# on-init so that nothing switches back to it while it is half written. If
+# power is lost during the upgrade, that mark has to be there for whatever
+# runs next. This simulates losing power after every write of an upgrade and
+# checks that a revert to a slot that is no longer intact is refused.
+#
+# Requires libwrite_shim.so helper
+#
+
+. "$(cd "$(dirname "$0")" && pwd)/common.sh"
+
+$HAS_WRITE_SHIM || exit 77
+
+# Must match POWER_LOSS_EXIT_CODE in fixture/write_shim.c
+POWER_LOSS=99
+
+# The upgrade needs different contents than what's there already
+NEW_ROOTFS=$WORK/new-rootfs.bin
+cat "$TESTFILE_1K" "$TESTFILE_150K" > "$NEW_ROOTFS"
+
+cat >$CONFIG <<EOF
+
+# +-----------------------------+
+# | MBR                         |
+# +-----------------------------+
+# | U-boot environment          |
+# +-----------------------------+
+# | p0: Rootfs A (Simulated)    |
+# +-----------------------------+
+# | p1: Rootfs B (Simulated)    |
+# +-----------------------------+
+
+define(UBOOT_ENV_OFFSET, 256)
+define(UBOOT_ENV_COUNT, 2)
+define(ROOTFS_A_PART_OFFSET, 1024)
+define(ROOTFS_A_PART_COUNT, 1024)
+define(ROOTFS_B_PART_OFFSET, 2048)
+define(ROOTFS_B_PART_COUNT, 1024)
+
+uboot-environment uboot-env {
+    block-offset = \${UBOOT_ENV_OFFSET}
+    block-count = \${UBOOT_ENV_COUNT}
+}
+
+file-resource rootfs.stuff {
+        host-path = "${TESTFILE_150K}"
+}
+file-resource new-rootfs.stuff {
+        host-path = "${NEW_ROOTFS}"
+}
+
+mbr mbr {
+    partition 0 {
+        block-offset = \${ROOTFS_A_PART_OFFSET}
+        block-count = \${ROOTFS_A_PART_COUNT}
+        type = 0x83 # Linux
+    }
+    partition 1 {
+        block-offset = \${ROOTFS_B_PART_OFFSET}
+        block-count = \${ROOTFS_B_PART_COUNT}
+        type = 0x83 # Linux
+    }
+}
+
+# Slot A holds good firmware and the device is running from B
+task complete {
+    on-init {
+        mbr_write(mbr)
+        uboot_clearenv(uboot-env)
+        uboot_setenv(uboot-env, "active", "b")
+        uboot_setenv(uboot-env, "a.validated", "1")
+        uboot_setenv(uboot-env, "b.validated", "1")
+    }
+    on-resource rootfs.stuff { raw_write(\${ROOTFS_A_PART_OFFSET}) }
+}
+
+task upgrade.a {
+    require-uboot-variable(uboot-env, "active", "b")
+    on-init {
+        # Slot A is about to be overwritten. Nothing should use it until
+        # the new firmware has been validated.
+        uboot_setenv(uboot-env, "a.validated", "0")
+    }
+    on-resource new-rootfs.stuff { raw_write(\${ROOTFS_A_PART_OFFSET}) }
+    on-finish { uboot_setenv(uboot-env, "active", "a") }
+}
+
+task revert.a {
+    require-uboot-variable(uboot-env, "active", "b")
+    require-uboot-variable(uboot-env, "a.validated", "1")
+    on-init { uboot_setenv(uboot-env, "active", "a") }
+}
+task revert.fail {
+    on-init { error("Slot A isn't valid. Not reverting.") }
+}
+EOF
+
+$FWUP_CREATE -c -f $CONFIG -o $FWFILE
+
+BEFORE=$WORK/before.img
+$FWUP_APPLY -a -d $IMGFILE -i $FWFILE -t complete
+cp $IMGFILE $BEFORE
+
+# 300 blocks is the size of the old rootfs
+slot_a() {
+    dd if="$1" bs=512 skip=1024 count=300 2>/dev/null
+}
+slot_a $BEFORE > $WORK/slot-a.before
+
+# Sanity check that a revert is allowed before the upgrade and refused after it
+cp $BEFORE $IMGFILE
+$FWUP_APPLY -a -d $IMGFILE -i $FWFILE -t revert
+cp $BEFORE $IMGFILE
+$FWUP_APPLY -a -d $IMGFILE -i $FWFILE -t upgrade
+if $FWUP_APPLY -a -d $IMGFILE -i $FWFILE -t revert; then
+    echo "Expected the revert to be refused after a complete upgrade."
+    exit 1
+fi
+
+# Lose power after each write of the upgrade in turn
+WRITES=0
+while true; do
+    cp $BEFORE $IMGFILE
+
+    RC=0
+    WRITE_SHIM_EXIT_AFTER_WRITES=$WRITES $FWUP_APPLY -a -d $IMGFILE -i $FWFILE -t upgrade || RC=$?
+    if [ $RC -eq 0 ]; then
+        # The upgrade made fewer writes than this, so every one has been tried.
+        break
+    fi
+    if [ $RC -ne $POWER_LOSS ]; then
+        echo "Expected the write shim to stop fwup after $WRITES writes, but fwup exited with $RC."
+        exit 1
+    fi
+
+    slot_a $IMGFILE > $WORK/slot-a.after
+    if ! cmp -s $WORK/slot-a.before $WORK/slot-a.after; then
+        if $FWUP_APPLY -a -d $IMGFILE -i $FWFILE -t revert; then
+            echo "Power was lost after $WRITES writes of the upgrade."
+            echo "Slot A is partly overwritten, but on-init's a.validated=0 isn't in the"
+            echo "U-Boot environment yet, so the revert to slot A was allowed."
+            exit 1
+        fi
+    fi
+
+    WRITES=$((WRITES + 1))
+done
+
+if [ $WRITES -lt 3 ]; then
+    echo "Expected the upgrade to take at least 3 writes, not $WRITES."
+    exit 1
+fi
