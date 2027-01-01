@@ -19,5 +19,4 @@ EXTRA_DIST=README.md \
 	   scripts/common.sh \
 	   scripts/download_deps.sh \
 	   scripts/fwup.spec \
-	   scripts/fwup.nuspec \
 	   scripts/third_party_versions.sh

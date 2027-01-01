@@ -31,23 +31,14 @@ export CC=$CROSS_COMPILE-gcc
 ./scripts/build_static.sh
 ```
 
-When all tests passed (or skipped), you successfully get a `fwup.exe` on the current directory.
+When the build and tests complete, the executable is available at
+`build/x86_64-w64-mingw32/fwup-staging/usr/bin/fwup.exe`.
 
-## build nupkg for Chocolatey
+## install a released version
 
-If you'd like to build an `fwup.*.nupkg` for Chocolatey, try running the
-build_pkg.sh script. Chocolatey is tricky to install, so see
-scripts/ubuntu_install_chocolatey.sh if something goes wrong.
+To install a released version instead of building from source, run this on
+Windows:
 
-```sh
-./scripts/build_pkg.sh
-```
-
-The script should exit successfully and you should have a `fwup.*.nupkg` Chocolatey package.  
-You may set `$DISPLAY` to avoid an error about `Wine Mono is not installed`.
-
-To install a pre-release Chocolatey Package:
-
-```sh
-choco install fwup.*.nupkg -pre
+```powershell
+winget install fwup
 ```
