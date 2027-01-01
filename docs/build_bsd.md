@@ -2,8 +2,8 @@
 
 Sadly, I don't have an autobuilder for any of the BSDs, so these instructions
 are not regularly verified. Please let me know if FreeBSD, NetBSD, or OpenBSD
-breaks and especially if there's an autobuilder like Travis-CI for those OS's.
-Luckily, building fwup is not that complicated.
+breaks and especially if there's a CI provider that works with GitHub for any
+BSD.
 
 ## System prep
 
