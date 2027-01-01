@@ -357,6 +357,15 @@ static int run_task(struct fun_context *fctx, struct fwup_apply_data *pd)
     fctx->type = FUN_CONTEXT_INIT;
     OK_OR_CLEANUP(apply_event(fctx, fctx->task, "on-init", NULL, fun_run));
 
+    // Write out everything on-init did before any resource is written.
+    // A/B upgrades use on-init to mark the slot they're about to overwrite
+    // as unusable. Resources are streamed straight to the destination, so
+    // without this, a power loss part way through could leave the slot
+    // partly overwritten while the U-Boot environment still says it's good.
+    fatfs_closefs();
+    OK_OR_CLEANUP(block_cache_flush(fctx->output));
+    OK_OR_CLEANUP(uboot_env_flush_ubi());
+
     fctx->type = FUN_CONTEXT_FILE;
     fctx->read = read_callback;
     struct archive_entry *ae;
