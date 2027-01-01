@@ -85,11 +85,11 @@ On Linux, download and install the appropriate package for your platform:
 * Buildroot - Support is included upstream since the 2016.05 release
 * Yocto - See [meta-fwup](https://github.com/fwup-home/meta-fwup)
 
-On Windows, `fwup` can be installed from [chocolatey](http://chocolatey.org)
+On Windows, install `fwup` with WinGet:
 
-    choco install fwup
+    winget install fwup
 
-Alternatively, download the [fwup executable](https://github.com/fwup-home/fwup/releases/download/v1.17.2/fwup.exe)
+Alternatively, download the [fwup executable](https://github.com/fwup-home/fwup/releases/download/v1.17.2/fwup-1.17.2-windows-x86_64.exe)
 and place it in your path.
 
 If you're using another platform or prefer to build it yourself, download the

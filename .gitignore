@@ -9,7 +9,6 @@
 *.gcno
 *.gcov
 *.exe
-*.nupkg
 .deps
 .vscode
 Makefile

@@ -44,7 +44,6 @@ case "${CIRCLE_OS_NAME}-${MODE}" in
         ;;
     linux-windows)
         cp fwup.exe "artifacts/$ARTIFACT_SUBDIR/fwup-$(cat VERSION)-windows-x86_64.exe"
-        cp fwup.*.nupkg artifacts/$ARTIFACT_SUBDIR/
         ;;
     linux-raspberrypi)
         cp fwup_*.deb artifacts/$ARTIFACT_SUBDIR/
