@@ -1,0 +1,71 @@
+#!/bin/sh
+
+#
+# Verify xdelta writing too much
+#
+
+. "$(cd "$(dirname "$0")" && pwd)/common.sh"
+
+FWFILE2="$WORK/fwup2.fw"
+
+cat >"$CONFIG" <<EOF
+define(ROOTFS_A_PART_OFFSET, 1024)
+define(ROOTFS_A_PART_COUNT, 1024)
+define(ROOTFS_B_PART_OFFSET, 2048)
+define(ROOTFS_B_PART_COUNT, 1024)
+
+file-resource rootfs.original {
+        host-path = "${TESTFILE_1K}"
+}
+file-resource rootfs.next {
+        host-path = "${TESTFILE_1K}"
+}
+
+task complete {
+    on-init { raw_memset(\${ROOTFS_B_PART_OFFSET}, \${ROOTFS_B_PART_COUNT}, 0xff) }
+    on-resource rootfs.original { raw_write(\${ROOTFS_A_PART_OFFSET}) }
+}
+task upgrade {
+    on-resource rootfs.next {
+        delta-source-raw-offset=\${ROOTFS_A_PART_OFFSET}
+        delta-source-raw-count=2 # 1K
+        raw_write(\${ROOTFS_B_PART_OFFSET})
+    }
+}
+EOF
+
+# Create the firmware file, then "burn it"
+$FWUP_CREATE -c -f "$CONFIG" -o "$FWFILE"
+$FWUP_APPLY -a -d "$IMGFILE" -i "$FWFILE" -t complete
+
+# Check that the resources got copied to all of the right places
+cmp_bytes 1024 "$TESTFILE_1K" "$IMGFILE" 0 524288
+
+# Manually create the delta upgrade by replacing rootfs.next
+# with the delta3 version that's too big.
+mkdir -p "$WORK/data"
+xdelta3 -A -S -f -s "$TESTFILE_1K" "$TESTFILE_150K" "$WORK/data/rootfs.next"
+cp "$FWFILE" "$FWFILE2"
+(cd "$WORK" && zip "$FWFILE2" data/rootfs.next)
+
+# NOTE: use "unzip -v $FWFILE2" to verify archive contents
+
+# This fails because the delta won't match the expected size or hash, but
+# it shouldn't overwrite the resource boundaries.
+if $FWUP_APPLY -a -d "$IMGFILE" -i "$FWFILE2" -t upgrade; then
+    echo "Expected the oversized delta upgrade to fail" >&2
+    exit 1
+fi
+
+# Check that the original rootfs A content is intact. Big surprise if not.
+cmp_bytes 1024 "$TESTFILE_1K" "$IMGFILE" 0 524288
+
+# Verify that the rest of rootfs B is still filled with 0xff. I.e., no overwrite.
+rootfs_b_tail_blocks=$((1024 - 2))
+dd if=/dev/zero bs=512 count="$rootfs_b_tail_blocks" 2>/dev/null |
+    tr '\000' '\377' >"$WORK/rootfs-b-tail.expected"
+cmp_bytes "$((rootfs_b_tail_blocks * 512))" "$WORK/rootfs-b-tail.expected" "$IMGFILE" 0 "$(((2048 + 2) * 512))"
+
+# Check that the verify logic works on both files
+$FWUP_VERIFY -V -i "$FWFILE"
+$FWUP_VERIFY -V -i "$FWFILE2"

@@ -279,11 +279,20 @@ static int read_callback_xdelta(struct fun_context *fctx, const void **buffer, s
     if (p->sfm.map_len != 1)
         ERR_RETURN("Sparse xdelta not supported");
 
+    // Bullet proof against a unexpected write offset
+    off_t resource_size = p->sfm.map[0];
+    if (p->actual_offset < 0 || p->actual_offset > resource_size)
+        return -1;
+
     OK_OR_RETURN(xdelta_read(fctx->xd, buffer, len));
+
+    // Fail early if the expanded delta exceeds the resource size
+    if ((off_t) *len > resource_size - p->actual_offset)
+        ERR_RETURN("xdelta3 output is longer than the resource");
 
     // xdelta_read's output has no holes
     *offset = p->actual_offset;
-    p->actual_offset += *len;
+    p->actual_offset += (off_t) *len;
 
     return 0;
 }
