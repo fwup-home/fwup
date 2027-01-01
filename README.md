@@ -1173,6 +1173,19 @@ meta-architecture = "arm"
 meta-uuid="07a34e75-b7ea-5ed8-b5d9-80c10daf4939"
 ```
 
+## How do I include a literal dollar sign in a U-Boot environment variable
+
+Since Fwup uses dollar signs to escape variables when creating `.fw` files and
+when applying them, it doesn't work to try adding lots of backslashes to escape
+them. The following is the pattern for doing this. In this case, the U-Boot
+"bootcmd" variable will be set to "load mmc 0:1 ${loadaddr} zImage".
+
+```conf
+define!(LITERAL_DOLLAR, '${:-$}')
+
+uboot_setenv(uboot-env, "bootcmd", "load mmc 0:1 ${LITERAL_DOLLAR}{loadaddr} zImage")
+```
+
 ## What's something cool that you can do with fwup
 
 Ok, this isn't really a FAQ, but for some reason people think this is cool. Many
