@@ -1,5 +1,28 @@
 # Changelog
 
+## v1.18.0
+
+* Changes
+  * Support U-Boot environments stored in Linux UBI volumes using the new
+    `ubi-volume` and optional `ubi-volume-redund` settings. Writing these
+    environments requires `--unsafe`. Thanks to @Hermanverschooten.
+  * Flush changes made by `on-init` before writing resources. This ensures that
+    A/B update tasks can durably mark a slot unusable before overwriting it.
+    Thanks to @lawik.
+
+* Bug fixes
+  * Reject deltas whose expanded output exceeds the declared resource size
+    instead of writing beyond the resource boundary. See GHSA-2gcm-pc7j-fhcr
+    for details. Thanks to @luoyeye001.
+
+* Packaging
+  * Replace Chocolatey with WinGet as the supported Windows package manager
+
+* Third party software updates
+  * FatFs R0.16 patch 2 - See https://elm-chan.org/fsw/ff/patches.html
+  * libarchive 3.8.12 (static builds only)
+  * libconfuse 3.5 (static builds only)
+
 ## v1.17.2
 
 * Fixes
