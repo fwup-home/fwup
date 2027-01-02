@@ -70,6 +70,10 @@ case "$HOST_OS" in
         ;;
 esac
 
+mdir() {
+    LC_ALL=C.UTF-8 command mdir "$@"
+}
+
 base64_decode() {
     base64 $BASE64_DECODE
 }

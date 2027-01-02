@@ -121,11 +121,11 @@ Directory for ::/
 EOF
 
 # Check that all file systems look right
-LC_ALL= mdir -i $WORK/fwup.img@@0 > $ACTUAL_OUTPUT.1
-LC_ALL= mdir -i $WORK/fwup.img@@1048576 > $ACTUAL_OUTPUT.2
-LC_ALL= mdir -i $WORK/fwup.img@@2097152 > $ACTUAL_OUTPUT.3
-LC_ALL= mdir -i $WORK/fwup.img@@3145728 > $ACTUAL_OUTPUT.4
-LC_ALL= mdir -i $WORK/fwup.img@@4194304 > $ACTUAL_OUTPUT.5
+mdir -i $WORK/fwup.img@@0 > $ACTUAL_OUTPUT.1
+mdir -i $WORK/fwup.img@@1048576 > $ACTUAL_OUTPUT.2
+mdir -i $WORK/fwup.img@@2097152 > $ACTUAL_OUTPUT.3
+mdir -i $WORK/fwup.img@@3145728 > $ACTUAL_OUTPUT.4
+mdir -i $WORK/fwup.img@@4194304 > $ACTUAL_OUTPUT.5
 
 diff -w $EXPECTED_OUTPUT.1 $ACTUAL_OUTPUT.1
 diff -w $EXPECTED_OUTPUT.2 $ACTUAL_OUTPUT.2

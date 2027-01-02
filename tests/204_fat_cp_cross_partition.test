@@ -76,7 +76,7 @@ Directory for ::/
 EOF
 
 # Check that the directory looks right
-LC_ALL= MTOOLS_SKIP_CHECK=1 mdir -i $WORK/fwup.img@@1048576 > $ACTUAL_OUTPUT
+MTOOLS_SKIP_CHECK=1 mdir -i $WORK/fwup.img@@1048576 > $ACTUAL_OUTPUT
 diff -w $EXPECTED_OUTPUT $ACTUAL_OUTPUT
 
 # Check the contents of the file
