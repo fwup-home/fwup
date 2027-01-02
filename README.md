@@ -2,7 +2,7 @@
 
 # Overview
 
-[![CircleCI](https://circleci.com/gh/fwup-home/fwup.svg?style=svg)](https://circleci.com/gh/fwup-home/fwup)
+[![CI](https://github.com/fwup-home/fwup/actions/workflows/build.yml/badge.svg)](https://github.com/fwup-home/fwup/actions/workflows/build.yml)
 [![Coverage Status](https://coveralls.io/repos/github/fwup-home/fwup/badge.svg)](https://coveralls.io/github/fhunleth/fwup)
 [![Coverity Scan Build Status](https://scan.coverity.com/projects/4094/badge.svg)](https://scan.coverity.com/projects/4094)
 
