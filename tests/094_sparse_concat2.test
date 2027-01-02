@@ -30,7 +30,7 @@ if [ "$HOST_OS" = "Darwin" ]; then
 fi
 
 if [ -n "$CIRCLECI" ]; then
-    echo "Skipping test on CircleCI"
+    echo "Skipping test on CI"
     exit 77
 fi
 

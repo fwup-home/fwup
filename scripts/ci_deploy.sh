@@ -4,8 +4,8 @@
 # Deploy a successful build
 #
 # Inputs:
-#  CIRCLECI            - On CircleCI, this is "true"
-#  CIRCLE_PULL_REQUEST - Must be unset. CircleCI should not invoke this script on pull requests
+#  CIRCLECI            - CI compatibility flag; must be "true"
+#  CIRCLE_PULL_REQUEST - Must be unset. CI should not invoke this script on pull requests
 #  CIRCLE_TAG          - The tag name if a tagged build
 #  CIRCLE_BRANCH       - The branch name
 #  CIRCLE_OS_NAME      - "linux" or "osx"
@@ -16,7 +16,7 @@ set -e
 set -v
 
 if [[ "$CIRCLECI" != "true" ]]; then
-    echo "This script is intended to be run on CircleCI"
+    echo "This script is intended to be run on CI"
     exit 1
 fi
 
@@ -57,6 +57,6 @@ case "${CIRCLE_OS_NAME}-${MODE}" in
         ;;
 esac
 
-# If something goes wrong with the deploy on CircleCI, this helps a lot
+# If something goes wrong with the CI deploy, this helps a lot
 ls -las artifacts
 ls -las artifacts/$ARTIFACT_SUBDIR
