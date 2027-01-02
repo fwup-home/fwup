@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 #
-# Handle a successful build on CircleCI
+# Handle a successful CI build
 #
 # Inputs:
 #    CIRCLE_OS_NAME - "linux" or "osx"
